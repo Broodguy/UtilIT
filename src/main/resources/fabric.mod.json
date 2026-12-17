@@ -7,7 +7,9 @@
 	"authors": ["Broodguy"],
 	"license": "LicenseRef-All-Rights-Reserved",
 	"contact": {
-		"homepage": "https://modrinth.com/mod/utilit"
+		"homepage": "https://modrinth.com/mod/utilit",
+		"sources": "https://github.com/Broodguy/UtilIT",
+		"issues": "https://github.com/Broodguy/UtilIT/issues"
 	},
 	"environment": "client",
 	"entrypoints": {
