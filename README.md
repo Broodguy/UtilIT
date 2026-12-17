@@ -22,6 +22,8 @@ Needs JDK 25.
 ./gradlew build
 ```
 
+Releasing: bump `mod_version` in `gradle.properties`, commit, then tag and push `v<mod_version>`; GitHub Actions publishes it to Modrinth and GitHub Releases.
+
 The jar is written to `build/libs/utilit-<version>+<minecraft version>.jar`.
 
 ## Layout

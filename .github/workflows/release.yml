@@ -1,0 +1,67 @@
+# Push a tag v<mod_version> (matching gradle.properties) to build, publish to Modrinth and make a GitHub release.
+name: release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  MODRINTH_PROJECT: XgwCmhET
+  FABRIC_API: P7dR8mSH
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: chmod +x ./gradlew && ./gradlew build
+
+      - name: Read versions
+        run: |
+          mod=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          if [ "v$mod" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match mod_version $mod"
+            exit 1
+          fi
+          echo "MOD=$mod" >> "$GITHUB_ENV"
+          echo "MC=$mc" >> "$GITHUB_ENV"
+          echo "JAR=build/libs/utilit-$mod+$mc.jar" >> "$GITHUB_ENV"
+
+      - name: Changelog
+        run: |
+          prev=$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          git log --no-merges --format='- %s' ${prev:+$prev..}"$GITHUB_REF_NAME" > changelog.md
+          cat changelog.md
+
+      - name: Publish to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          data=$(jq -n --arg v "$MOD+$MC" --arg mc "$MC" --arg n "UtilIT $MOD" --rawfile cl changelog.md \
+            --arg p "$MODRINTH_PROJECT" --arg f "$FABRIC_API" \
+            '{project_id:$p, name:$n, version_number:$v, changelog:$cl, game_versions:[$mc], loaders:["fabric"],
+              version_type:"release", featured:true, dependencies:[{project_id:$f, dependency_type:"required"}],
+              file_parts:["file"], primary_file:"file"}')
+          id=$(curl -sS --fail-with-body -X POST -H "Authorization: $MODRINTH_TOKEN" \
+            --form-string "data=$data" -F "file=@$JAR;type=application/java-archive" \
+            https://api.modrinth.com/v2/version | jq -r .id)
+          echo "Modrinth version $id"
+          # the environment lives on the version in the v3 API
+          curl -sS --fail-with-body -X PATCH -H "Authorization: $MODRINTH_TOKEN" -H 'Content-Type: application/json' \
+            --data '{"environment":"client_only"}' "https://api.modrinth.com/v3/version/$id"
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$JAR" --title "UtilIT $MOD" --notes-file changelog.md

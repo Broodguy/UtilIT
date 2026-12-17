@@ -12,4 +12,4 @@ Fabric utility client for Minecraft (currently 26.4 only; more versions later). 
 
 - Project `utilit` (id `XgwCmhET`), unlisted, All Rights Reserved, client-only Fabric, depends on Fabric API (`P7dR8mSH`).
 - Token: `MODRINTH_TOKEN` from `api-keys cat` (never print it).
-- Release: bump `mod_version` in gradle.properties, build, then `POST https://api.modrinth.com/v2/version` (multipart: `data` JSON with project_id, version_number `<mod_version>+<mc>`, game_versions, loaders ["fabric"], the Fabric API dependency, file_parts; plus the jar). Set the environment with `PATCH /v3/version/<id>` `{"environment":"client_only"}` (v2 client_side/server_side alone is not enough).
+- Release: bump `mod_version` in gradle.properties, commit, then `git tag v<mod_version> && git push --tags`. `.github/workflows/release.yml` builds, uploads to Modrinth (secret `MODRINTH_TOKEN`), sets the version environment to client_only through the v3 API, and makes a GitHub release with a changelog of commit subjects since the previous tag. The tag must equal `v` + mod_version or the run fails.
