@@ -11,7 +11,6 @@ A small Fabric utility client for Minecraft. No combat, ESP or x-ray modules: it
 | Zoom | Hold `C`; scroll to adjust |
 | Auto Tool | Picks the fastest hotbar tool when you start mining, switches back after, spares nearly broken tools |
 | Auto Sprint | Sprints whenever you walk forward |
-| Auto Join | Connects to a server on launch (address in `config/client.json`) |
 
 Open the menu with `]`. Keys can be changed in Controls under "Client".
 
