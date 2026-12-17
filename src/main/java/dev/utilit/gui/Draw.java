@@ -218,7 +218,29 @@ public final class Draw {
 		return w;
 	}
 
-	/** Small diamond marker in the stroke style (waypoints). */
+	/** Rounded square in a colour with a letter on it (waypoints), centred near (cx, cy) on whole units. */
+	public static void badge(GuiGraphicsExtractor g, Font font, float cx, float cy, String letter, int color, float alpha) {
+		int x = Math.round(cx - 4.5f), y = Math.round(cy - 4.5f);
+		roundRect(g, x - 0.75f, y - 0.75f, x + 9.75f, y + 9.75f, 2.6f, alpha(0xD0000000, alpha));
+		roundRect(g, x, y, x + 9, y + 9, 2f, alpha(color | 0xFF000000, alpha));
+		if (!letter.isEmpty()) {
+			int w = font.width(letter) - 1;
+			g.text(font, letter, x + (10 - w) / 2, y + 1, alpha(readableOn(color), alpha), false);
+		}
+	}
+
+	/** Near-black or white, whichever reads better on the colour. */
+	public static int readableOn(int color) {
+		int r = (color >> 16) & 0xFF, gr = (color >> 8) & 0xFF, b = color & 0xFF;
+		return 0.299f * r + 0.587f * gr + 0.114f * b > 160 ? 0xFF15151A : 0xFFFFFFFF;
+	}
+
+	/** First character of a name, upper case. */
+	public static String initial(String name) {
+		return name.isEmpty() ? "" : name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase(java.util.Locale.ROOT);
+	}
+
+	/** Small diamond marker in the stroke style. */
 	public static void diamond(GuiGraphicsExtractor g, float cx, float cy, float r, int color) {
 		polygon(g, new float[][] {{cx, cy - r}, {cx + r * 0.8f, cy}, {cx, cy + r}, {cx - r * 0.8f, cy}}, color, true);
 	}

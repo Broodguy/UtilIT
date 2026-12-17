@@ -200,12 +200,11 @@ public final class Waypoints extends Module {
 			if (a <= 0.02f) {
 				continue;
 			}
-			int col = Draw.alpha(s.point.color, a);
-			Draw.diamond(ctx.g, P[0], P[1], 5f, col);
+			Draw.badge(ctx.g, ctx.font, P[0], P[1], Draw.initial(s.point.name), s.point.color, a);
 			float off = (float) Math.hypot(P[0] - cx, P[1] - cy);
 			float label = this.labels.on() || s.distance < 12 ? 1f : Math.clamp((48f - off) / 16f, 0f, 1f);
 			if (label > 0.02f) {
-				Draw.pill(ctx.g, ctx.font, P[0], P[1] - 8, s.point.name, Math.round(s.distance) + "m", a * label);
+				Draw.pill(ctx.g, ctx.font, Math.round(P[0]), Math.round(P[1]) - 8, s.point.name, Math.round(s.distance) + "m", a * label);
 			}
 		}
 	}

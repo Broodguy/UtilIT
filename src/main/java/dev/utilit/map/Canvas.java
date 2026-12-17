@@ -65,6 +65,25 @@ public final class Canvas {
 		}
 	}
 
+	/** Rounded rectangle centred on (cx, cy), grown outwards by grow pixels (for outlines). */
+	public void roundRect(float cx, float cy, float hw, float hh, float r, float grow, int color) {
+		float ex = hw + grow, ey = hh + grow, er = r + grow;
+		int x0 = (int) Math.floor(cx - ex - 1), x1 = (int) Math.ceil(cx + ex + 1);
+		int y0 = (int) Math.floor(cy - ey - 1), y1 = (int) Math.ceil(cy + ey + 1);
+		for (int y = y0; y <= y1; y++) {
+			float qy = Math.abs(y + 0.5f - cy) - (ey - er);
+			for (int x = x0; x <= x1; x++) {
+				float qx = Math.abs(x + 0.5f - cx) - (ex - er);
+				float ox = Math.max(qx, 0f), oy = Math.max(qy, 0f);
+				float sdf = (float) Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0f) - er;
+				float cov = 0.5f - sdf;
+				if (cov > 0f) {
+					this.blend(x, y, color, cov);
+				}
+			}
+		}
+	}
+
 	/** Ring of the given stroke width centred on radius r. */
 	public void ring(float cx, float cy, float r, float width, int color) {
 		float o = r + width / 2f;

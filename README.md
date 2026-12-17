@@ -2,7 +2,7 @@
 
 Minimap, waypoints, HUD, pickups, zoom, auto tool and auto sprint for Fabric.
 
-- **Minimap**: round or square terrain map with cave view, players, mobs, items and waypoints
+- **Minimap**: square terrain map with cave view, players, mobs, items and waypoints
 - **Waypoints**: `B` to add one, `U` to manage them, `H` to show or hide them; death point saved automatically
 - **General**: coordinates, facing, biome, FPS, ping, each placed on its own
 - **Armor HUD**: armour and tool durability

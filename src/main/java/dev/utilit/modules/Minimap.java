@@ -28,20 +28,21 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3x2fStack;
 
 /**
- * Terrain map in the top-left, coloured from the real block textures with slope shading and
+ * Square terrain map in the top-left, coloured from the real block textures with slope shading and
  * see-through shallow water. Drawn on the CPU at screen resolution into one texture, so edges,
  * rotation and markers stay crisp. Cave layer when underground and in the Nether.
  */
 public final class Minimap extends Module {
 	private static final int PLAYER = 0xFFFF4D5E, HOSTILE = 0xFFFFA23D, PASSIVE = 0xFF4DFF88, ITEM = 0xFF4DC3FF;
-	private static final int RIM = 0xB0000000;
+	private static final int OUTLINE = 0xD0000000, FRAME = 0xF20C0C10;
+	/** Frame width and corner radius, in GUI units. */
+	private static final float BORDER = 1.25f, CORNER = 2.5f;
 
 	private final NumberSetting size = this.add(new NumberSetting("Size", 112, 64, 200, 4));
 	private final NumberSetting range = this.add(new NumberSetting("Range", 48, 16, 128, 8));
 	private final HudElement element = this.element(HudElement.LEFT_COLUMN, () -> new float[] {this.size.floatValue(), this.size.floatValue()});
 	private final BoolSetting rotate;
 	private final BoolSetting shading;
-	private final BoolSetting square;
 	private final BoolSetting caves;
 	private final BoolSetting players = this.chip("Players", true);
 	private final BoolSetting hostile = this.chip("Hostile", true);
@@ -56,14 +57,15 @@ public final class Minimap extends Module {
 
 	private record Head(AbstractClientPlayer player, float x, float y, float alpha) {}
 
+	private record Label(String text, float x, float y, int color) {}
+
 	public Minimap() {
 		super("Minimap", true);
 		this.card();
 		this.rotate = this.chip("Rotate", true);
 		this.shading = this.chip("Shading", true);
-		this.square = this.chip("Square", false);
 		this.caves = this.chip("Caves", true);
-		this.chips(new Chip(this.rotate, 0), new Chip(this.shading, 0), new Chip(this.square, 0), new Chip(this.caves, 0));
+		this.chips(new Chip(this.rotate, 0), new Chip(this.shading, 0), new Chip(this.caves, 0));
 		this.card();
 		this.chips(new Chip(this.players, PLAYER), new Chip(this.hostile, HOSTILE), new Chip(this.passive, PASSIVE),
 			new Chip(this.items, ITEM), new Chip(this.waypoints, 0));
@@ -72,7 +74,7 @@ public final class Minimap extends Module {
 	@Override
 	public void tick(Minecraft mc) {
 		if (mc.player != null && mc.level != null) {
-			this.tiles.tick(mc, this.range.intValue(), this.caves.on());
+			this.tiles.tick(mc, this.reach(), this.caves.on());
 		}
 	}
 
@@ -92,22 +94,25 @@ public final class Minimap extends Module {
 
 		int px = Math.round(d * gs);
 		float s = px / d;
-		float shadow = Draw.SHADOW_STROKE * s, stroke = Draw.STROKE * s;
+		float border = BORDER * s;
 		float blocks = this.range.floatValue();
-		float bpp = blocks / (px / 2f - shadow / 2f);
+		float bpp = blocks / (px / 2f - border);
 		Vec3 me = p.getPosition(ctx.partialTick);
 		float yaw = p.getViewYRot(ctx.partialTick);
 		float rot = this.rotate.on() ? -(yaw + 180f) * Mth.DEG_TO_RAD : 0f;
 		float sin = Mth.sin(rot), cos = Mth.cos(rot);
-		int accent = Modules.THEME.accent();
 
-		this.view.prepare(this.tiles, me.x, me.z, rot, px, bpp, this.range.intValue(), this.shading.on(), this.square.on(), stroke,
-			shadow, accent, Draw.PANEL, Draw.SHADOW);
+		this.view.prepare(this.tiles, me.x, me.z, rot, px, bpp, this.reach(), this.shading.on(), border, CORNER * s, FRAME, Draw.PANEL);
 		Canvas f = this.frame;
 		f.resize(px, px);
 		f.copyFrom(this.view.base.px);
 		float c = px / 2f;
-		float inner = -shadow / 2f;
+		float inner = -border;
+
+		// glyph scale that keeps font pixels on whole screen pixels
+		float ts = Math.max(1, Math.round(gs * 0.67f)) / (float) gs;
+		float badge = (7f * ts + 2.6f) * s;
+		List<Label> labels = new ArrayList<>();
 
 		// entities
 		List<Head> heads = new ArrayList<>();
@@ -119,7 +124,7 @@ public final class Minimap extends Module {
 			Vec3 ep = e.getPosition(ctx.partialTick);
 			double dx = (ep.x - me.x) / bpp, dz = (ep.z - me.z) / bpp;
 			float sx = (float) (dx * cos - dz * sin), sy = (float) (dx * sin + dz * cos);
-			float r = (e instanceof ItemEntity ? 0.9f : 1.2f) * s;
+			float r = (e instanceof ItemEntity ? 0.8f : 1.1f) * s;
 			if (this.view.sdf(sx, sy) > inner - r - s) {
 				continue;
 			}
@@ -128,46 +133,51 @@ public final class Minimap extends Module {
 				heads.add(new Head(pl, x0 + (c + sx) / s, y0 + (c + sy) / s, a));
 				continue;
 			}
-			f.disc(c + sx, c + sy, r + 0.6f * s, Draw.alpha(RIM, a));
+			f.disc(c + sx, c + sy, r + 0.5f * s, Draw.alpha(OUTLINE, a));
 			f.disc(c + sx, c + sy, r, Draw.alpha(color, a));
 		}
 
-		// waypoints, pinned to the rim when out of range
+		// waypoints: a badge with the first letter, pinned inside the edge with a pointer when out of range
 		if (this.waypoints.on() && Modules.WAYPOINTS.enabled()) {
+			float hb = badge / 2f;
 			for (Waypoints.Shown w : Modules.WAYPOINTS.onMap(p, ctx.partialTick)) {
 				double dx = (w.pos().x - me.x) / bpp, dz = (w.pos().z - me.z) / bpp;
 				float sx = (float) (dx * cos - dz * sin), sy = (float) (dx * sin + dz * cos);
-				float r = 3.4f * s;
 				float alpha = w.linked() ? 0.6f : 1f;
-				float limit = inner - r * 0.6f;
-				if (this.view.sdf(sx, sy) > limit) {
+				float limit = inner - hb - 2.8f * s;
+				boolean pinned = this.view.sdf(sx, sy) > inner - hb - 0.5f * s;
+				if (pinned) {
+					float len = (float) Math.sqrt(sx * sx + sy * sy);
+					float ux = sx / len, uy = sy / len;
 					float t = this.toRim(sx, sy, limit);
 					sx *= t;
 					sy *= t;
-					alpha *= 0.75f;
+					alpha *= 0.85f;
+					float bx = c + sx, by = c + sy;
+					float tip = hb + 2.4f * s, base = hb + 0.2f * s, wide = 1.9f * s;
+					float[] tri = {bx + ux * tip, by + uy * tip, bx + ux * base - uy * wide, by + uy * base + ux * wide,
+						bx + ux * base + uy * wide, by + uy * base - ux * wide};
+					f.convex(tri, 0.5f * s, Draw.alpha(OUTLINE, alpha));
+					f.convex(tri, 0f, Draw.alpha(w.point().color, alpha));
 				}
-				float[] dia = {c + sx, c + sy - r, c + sx + r * 0.8f, c + sy, c + sx, c + sy + r, c + sx - r * 0.8f, c + sy};
-				f.convex(dia, 0.9f * s, Draw.alpha(RIM, alpha));
-				f.convex(dia, 0f, Draw.alpha(w.point().color, alpha));
+				float bx = c + sx, by = c + sy;
+				f.roundRect(bx, by, hb, hb, 1.6f * s, 0.6f * s, Draw.alpha(OUTLINE, alpha));
+				f.roundRect(bx, by, hb, hb, 1.6f * s, 0f, Draw.alpha(w.point().color, alpha));
+				labels.add(new Label(Draw.initial(w.point().name), x0 + bx / s, y0 + by / s, Draw.alpha(Draw.readableOn(w.point().color), alpha)));
 			}
 		}
 
 		// north
-		float nr = 4.6f * s;
-		float t = this.toRim(sin * 1000f, -cos * 1000f, shadow / 2f - nr - 0.9f * s);
-		float nx = sin * 1000f * t, ny = -cos * 1000f * t;
-		f.disc(c + nx, c + ny, nr + 0.8f * s, RIM);
-		f.disc(c + nx, c + ny, nr, 0xF0141419);
-		f.ring(c + nx, c + ny, nr - 0.2f * s, stroke * 0.8f, accent);
-		float lx = c + nx, ly = c + ny, lw = 1.7f * s, lh = 2.2f * s, st = 0.95f * s;
-		f.convex(new float[] {lx - lw, ly - lh, lx - lw + st, ly - lh, lx - lw + st, ly + lh, lx - lw, ly + lh}, 0f, 0xFFFFFFFF);
-		f.convex(new float[] {lx + lw - st, ly - lh, lx + lw, ly - lh, lx + lw, ly + lh, lx + lw - st, ly + lh}, 0f, 0xFFFFFFFF);
-		f.convex(new float[] {lx - lw, ly - lh, lx - lw + st * 1.2f, ly - lh, lx + lw, ly + lh, lx + lw - st * 1.2f, ly + lh}, 0f, 0xFFFFFFFF);
+		float nt = this.toRim(sin * 1000f, -cos * 1000f, inner - badge / 2f - 0.8f * s);
+		float nx = c + sin * 1000f * nt, ny = c - cos * 1000f * nt;
+		f.roundRect(nx, ny, badge / 2f, badge / 2f, 1.6f * s, 0.6f * s, OUTLINE);
+		f.roundRect(nx, ny, badge / 2f, badge / 2f, 1.6f * s, 0f, FRAME);
+		labels.add(new Label("N", x0 + nx / s, y0 + ny / s, 0xFFFFFFFF));
 
 		// you
 		float ar = this.rotate.on() ? 0f : (yaw + 180f) * Mth.DEG_TO_RAD;
 		float as = Mth.sin(ar), ac = Mth.cos(ar);
-		float[] arrow = {0, -5.2f, 3.8f, 4f, 0, 1.7f, -3.8f, 4f};
+		float[] arrow = {0, -4.4f, 3.2f, 3.4f, 0, 1.4f, -3.2f, 3.4f};
 		for (int i = 0; i < 4; i++) {
 			float vx = arrow[2 * i] * s, vy = arrow[2 * i + 1] * s;
 			arrow[2 * i] = c + vx * ac - vy * as;
@@ -175,8 +185,8 @@ public final class Minimap extends Module {
 		}
 		float[] right = {arrow[0], arrow[1], arrow[2], arrow[3], arrow[4], arrow[5]};
 		float[] left = {arrow[0], arrow[1], arrow[4], arrow[5], arrow[6], arrow[7]};
-		f.convex(right, 1f * s, 0xC0000000);
-		f.convex(left, 1f * s, 0xC0000000);
+		f.convex(right, 0.8f * s, OUTLINE);
+		f.convex(left, 0.8f * s, OUTLINE);
 		f.convex(right, 0f, 0xFFFFFFFF);
 		f.convex(left, 0f, 0xFFFFFFFF);
 
@@ -190,12 +200,28 @@ public final class Minimap extends Module {
 
 		for (Head h : heads) {
 			pose.pushMatrix();
-			pose.translate(h.x - 3.5f, h.y - 3.5f);
-			Draw.rect(ctx.g, -0.8f, -0.8f, 7.8f, 7.8f, Draw.alpha(RIM, h.alpha));
-			pose.scale(7f / 8f, 7f / 8f);
+			pose.translate(Math.round((h.x - 3f) * gs) / (float) gs, Math.round((h.y - 3f) * gs) / (float) gs);
+			Draw.rect(ctx.g, -0.6f, -0.6f, 6.6f, 6.6f, Draw.alpha(OUTLINE, h.alpha));
+			pose.scale(6f / 8f, 6f / 8f);
 			PlayerFaceExtractor.extractRenderState(ctx.g, h.player.getSkin(), 0, 0, 8, Draw.alpha(0xFFFFFFFF, h.alpha));
 			pose.popMatrix();
 		}
+
+		for (Label l : labels) {
+			int w = ctx.font.width(l.text) - 1;
+			float lx = Math.round((l.x - w * ts / 2f) * gs) / (float) gs;
+			float ly = Math.round((l.y - 3.5f * ts) * gs) / (float) gs;
+			pose.pushMatrix();
+			pose.translate(lx, ly);
+			pose.scale(ts, ts);
+			ctx.g.text(ctx.font, l.text, 0, 0, l.color, false);
+			pose.popMatrix();
+		}
+	}
+
+	/** Blocks from the centre to the far corner of the square, so rotated corners still have terrain. */
+	private int reach() {
+		return (int) Math.ceil(this.range.floatValue() * 1.42f);
 	}
 
 	/** Scale factor that moves a point along its direction from the centre onto sdf == target. */

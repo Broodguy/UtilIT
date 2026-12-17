@@ -306,7 +306,7 @@ public final class WaypointScreen extends Screen {
 			}
 			boolean any = w.shown || w.map;
 			float fade = any && vis ? 1f : 0.4f;
-			Draw.dot(g, lx + 10, ry + 10, 2.6f, this.a(Draw.alpha(w.color, fade)));
+			Draw.badge(g, this.font, lx + 11, ry + 10, Draw.initial(w.name), w.color, this.alpha * fade);
 			int right = lx + LIST_W;
 			float mapX = right - 13, eyeIx = right - 31;
 			Icons.eye(g, eyeIx, ry + 10, this.a(w.shown ? 0xFFFFFFFF : Draw.alpha(DIM, 0.6f)), !w.shown);
@@ -320,8 +320,8 @@ public final class WaypointScreen extends Screen {
 			}
 			int vx = Math.round(eyeIx - 11 - this.font.width(value));
 			this.text(g, value, vx, ry + 6, DIM);
-			String label = this.font.plainSubstrByWidth(w.name, vx - (lx + 20) - 6);
-			this.text(g, label, lx + 20, ry + 6, Draw.lerp(DIM, TEXT, Math.max(fade, i == selIdx ? 1 : 0)));
+			String label = this.font.plainSubstrByWidth(w.name, vx - (lx + 22) - 6);
+			this.text(g, label, lx + 22, ry + 6, Draw.lerp(DIM, TEXT, Math.max(fade, i == selIdx ? 1 : 0)));
 		}
 		g.disableScissor();
 

@@ -2,8 +2,8 @@ package dev.utilit.map;
 
 /**
  * Turns tiles into the map image: a shaded block grid around the player, then one sample per
- * screen pixel (rotated, sub-block smooth, edges anti-aliased) masked to a disc or rounded square
- * with the frame stroke on its rim. The result is cached until the view changes.
+ * screen pixel (rotated, sub-block smooth, edges anti-aliased) masked to a rounded square
+ * with the frame on its edge. The result is cached until the view changes.
  */
 public final class MapView {
 	private int[] grid = new int[0];
@@ -30,10 +30,8 @@ public final class MapView {
 
 	/** Frame geometry, in pixels, for overlays. */
 	public float center;
-	public float rimCenter;
-	public float shadowWidth;
-	public float strokeWidth;
-	public boolean square;
+	public float half;
+	public float border;
 	public float corner;
 
 	/**
@@ -42,7 +40,7 @@ public final class MapView {
 	 * @param rot      view rotation (world to screen), radians
 	 */
 	public void prepare(MapTiles tiles, double meX, double meZ, float rot, int d, float bpp, int radius, boolean shade,
-			boolean square, float stroke, float shadow, int accent, int panel, int shadowColor) {
+			float border, float corner, int frameColor, int panel) {
 		int bx = (int) Math.floor(meX), bz = (int) Math.floor(meZ);
 		if (panel != this.panel) {
 			this.panel = panel;
@@ -57,7 +55,7 @@ public final class MapView {
 			this.gridShade = shade;
 			this.gridStamp++;
 		}
-		int key = d * 31 + (square ? 1 : 0) + accent * 7 + Float.floatToIntBits(stroke) * 13 + Float.floatToIntBits(shadow) * 17;
+		int key = d * 31 + frameColor * 7 + Float.floatToIntBits(border) * 13 + Float.floatToIntBits(corner) * 17;
 		if (meX == this.lastX && meZ == this.lastZ && rot == this.lastRot && bpp == this.lastBpp && key == this.lastKey
 				&& this.gridStamp == this.lastGrid) {
 			return;
@@ -70,7 +68,7 @@ public final class MapView {
 		this.lastGrid = this.gridStamp;
 
 		if (key != this.maskKey || this.base.w != d) {
-			this.buildMask(d, square, stroke, shadow, accent, shadowColor);
+			this.buildMask(d, border, corner, frameColor);
 			this.maskKey = key;
 		}
 
@@ -126,21 +124,19 @@ public final class MapView {
 	private int[] spanHi = new int[0];
 	private int maskKey;
 
-	/** Terrain coverage, frame stroke and the pixel span of each row, for the current geometry. */
-	private void buildMask(int d, boolean square, float stroke, float shadow, int accent, int shadowColor) {
+	/** Terrain coverage, frame overlay and the pixel span of each row, for the current geometry. */
+	private void buildMask(int d, float border, float corner, int frameColor) {
 		this.base.resize(d, d);
 		java.util.Arrays.fill(this.base.px, 0);
 		this.center = d / 2f;
-		this.shadowWidth = shadow;
-		this.strokeWidth = stroke;
-		this.rimCenter = d / 2f - shadow / 2f;
-		this.square = square;
-		this.corner = Math.max(4f, d * 0.07f);
+		this.half = d / 2f;
+		this.border = border;
+		this.corner = corner;
 		this.mask = new float[d * d];
 		this.ring = new int[d * d];
 		this.spanLo = new int[d];
 		this.spanHi = new int[d];
-		float hs = shadow / 2f, hk = stroke / 2f;
+		float shade = border * 3.2f;
 		for (int y = 0; y < d; y++) {
 			float sy = y + 0.5f - this.center;
 			int lo = d, hi = 0;
@@ -148,19 +144,26 @@ public final class MapView {
 				float sx = x + 0.5f - this.center;
 				float sdf = this.sdf(sx, sy);
 				int i = y * d + x;
-				this.mask[i] = Math.clamp(0.5f - sdf, 0f, 1f);
+				float inside = Math.clamp(0.5f - sdf, 0f, 1f);
+				this.mask[i] = Math.clamp(0.5f - (sdf + border * 0.5f), 0f, 1f);
 				int r = 0;
-				float ad = Math.abs(sdf);
-				float sc = hs + 0.5f - ad;
-				if (sc > 0f) {
-					r = Canvas.over(r, shadowColor, Math.min(1f, sc));
+				// soft shadow just inside the frame
+				float depth = -(sdf + border);
+				if (depth > 0f && depth < shade) {
+					float k = 1f - depth / shade;
+					r = Canvas.over(r, 0xFF000000, 0.32f * k * k);
 				}
-				float kc = hk + 0.5f - ad;
-				if (kc > 0f) {
-					r = Canvas.over(r, accent, Math.min(1f, kc));
+				// one bright pixel along the inner edge
+				float hl = Math.clamp(sdf + border + 1.5f, 0f, 1f) - Math.clamp(sdf + border + 0.5f, 0f, 1f);
+				if (hl > 0f) {
+					r = Canvas.over(r, 0x2CFFFFFF, hl);
+				}
+				float fc = inside * Math.clamp(sdf + border + 0.5f, 0f, 1f);
+				if (fc > 0f) {
+					r = Canvas.over(r, frameColor, fc);
 				}
 				this.ring[i] = r;
-				if (this.mask[i] > 0f || r != 0) {
+				if (inside > 0f) {
 					lo = Math.min(lo, x);
 					hi = x + 1;
 				}
@@ -170,13 +173,10 @@ public final class MapView {
 		}
 	}
 
-	/** Signed distance to the rim centre line (negative inside). */
+	/** Signed distance to the outer edge of the rounded square (negative inside). */
 	public float sdf(float x, float y) {
-		if (!this.square) {
-			return (float) Math.sqrt(x * x + y * y) - this.rimCenter;
-		}
 		float r = this.corner;
-		float qx = Math.abs(x) - (this.rimCenter - r), qy = Math.abs(y) - (this.rimCenter - r);
+		float qx = Math.abs(x) - (this.half - r), qy = Math.abs(y) - (this.half - r);
 		float ox = Math.max(qx, 0f), oy = Math.max(qy, 0f);
 		return (float) Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0f) - r;
 	}
