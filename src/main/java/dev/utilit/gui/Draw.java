@@ -228,4 +228,28 @@ public final class Draw {
 		circle(g, cx, cy, r + 0.8f, alpha(0xB0000000, ((color >>> 24) & 0xFF) / 255f));
 		circle(g, cx, cy, r, color);
 	}
+
+	/** Screen frame with two blocks in it (HUD editor button), centred on cx, cy. */
+	public static void layoutIcon(GuiGraphicsExtractor g, float cx, float cy, int color) {
+		outline(g, cx - 8, cy - 6, cx + 8, cy + 6, 1.2f, color);
+		rect(g, cx - 5.5f, cy - 3.5f, cx - 1.5f, cy + 0.5f, color);
+		rect(g, cx + 1f, cy + 1.5f, cx + 5.5f, cy + 3.5f, color);
+	}
+
+	/** Circular arrow (reset), centred on cx, cy. */
+	public static void resetIcon(GuiGraphicsExtractor g, float cx, float cy, float r, int color) {
+		int seg = 14;
+		double a0 = -Math.PI * 0.35, a1 = Math.PI * 1.45;
+		float px = cx + (float) Math.cos(a0) * r, py = cy + (float) Math.sin(a0) * r;
+		for (int i = 1; i <= seg; i++) {
+			double a = a0 + (a1 - a0) * i / seg;
+			float nx = cx + (float) Math.cos(a) * r, ny = cy + (float) Math.sin(a) * r;
+			line(g, px, py, nx, ny, 1.2f, color);
+			px = nx;
+			py = ny;
+		}
+		float ex = cx + (float) Math.cos(a0) * r, ey = cy + (float) Math.sin(a0) * r;
+		line(g, ex, ey, ex - 3f, ey - 0.6f, 1.2f, color);
+		line(g, ex, ey, ex + 0.4f, ey - 3f, 1.2f, color);
+	}
 }

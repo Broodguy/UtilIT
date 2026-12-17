@@ -10,6 +10,7 @@ public final class Keys {
 	public static KeyMapping menu;
 	public static KeyMapping zoom;
 	public static KeyMapping waypoint;
+	public static KeyMapping hud;
 
 	private Keys() {}
 
@@ -18,5 +19,6 @@ public final class Keys {
 		menu = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.utilit.menu", InputConstants.KEY_RBRACKET, cat));
 		zoom = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.utilit.zoom", InputConstants.KEY_C, cat));
 		waypoint = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.utilit.waypoint", InputConstants.KEY_B, cat));
+		hud = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.utilit.hud", InputConstants.UNKNOWN.getValue(), cat));
 	}
 }

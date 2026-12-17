@@ -1,5 +1,6 @@
 package dev.utilit.render;
 
+import dev.utilit.gui.HudEditor;
 import dev.utilit.gui.Toast;
 import dev.utilit.module.Module;
 import dev.utilit.module.Modules;
@@ -12,8 +13,14 @@ import net.minecraft.resources.Identifier;
 public final class HudLayer {
 	public static final int MARGIN = 6;
 	private static long lastNanos = System.nanoTime();
+	private static long frame;
 
 	private HudLayer() {}
+
+	/** Counts HUD frames, so elements know whether they were drawn in the latest one. */
+	public static long frame() {
+		return frame;
+	}
 
 	public static void register() {
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("utilit", "hud"), HudLayer::extract);
@@ -24,14 +31,17 @@ public final class HudLayer {
 		long now = System.nanoTime();
 		float dt = Math.min(0.1f, (now - lastNanos) / 1e9f);
 		lastNanos = now;
+		frame++;
 		if (mc.level == null || mc.player == null || mc.debugEntries.isOverlayVisible()) {
 			return;
 		}
 		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 		Projection.update(mc, g.guiWidth(), g.guiHeight());
 		HudContext ctx = new HudContext(g, mc, pt, dt);
+		boolean editing = HudEditor.open();
 		for (Module m : Modules.ALL) {
-			if (m.enabled()) {
+			// while editing, switched-off elements are drawn too so they can be placed (the editor dims them)
+			if (m.enabled() || (editing && !m.elements().isEmpty())) {
 				m.hud(ctx);
 			}
 		}
