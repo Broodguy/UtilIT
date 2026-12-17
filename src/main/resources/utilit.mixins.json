@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "dev.utilit.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"GameRendererInvoker",
+		"MouseHandlerMixin",
+		"MultiPlayerGameModeMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

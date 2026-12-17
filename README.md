@@ -1,4 +1,4 @@
-# Client
+# UtilIT
 
 A small Fabric utility client for Minecraft. No combat, ESP or x-ray modules: it is meant to be usable on normal survival servers.
 
@@ -12,7 +12,7 @@ A small Fabric utility client for Minecraft. No combat, ESP or x-ray modules: it
 | Auto Tool | Picks the fastest hotbar tool when you start mining, switches back after, spares nearly broken tools |
 | Auto Sprint | Sprints whenever you walk forward |
 
-Open the menu with `]`. Keys can be changed in Controls under "Client".
+Open the menu with `]`. Keys can be changed in Controls under "UtilIT".
 
 ## Building
 
@@ -22,12 +22,12 @@ Needs JDK 25.
 ./gradlew build
 ```
 
-The jar is written to `build/libs/client-<version>+<minecraft version>.jar`.
+The jar is written to `build/libs/utilit-<version>+<minecraft version>.jar`.
 
 ## Layout
 
 ```
-src/main/java/dev/client/
+src/main/java/dev/utilit/
   ClientMod.java        entry point: loads config, registers keys and the HUD, ticks modules
   Keys.java             key bindings
   module/               Module base class and the Modules registry (menu and draw order)
@@ -35,7 +35,7 @@ src/main/java/dev/client/
   setting/              setting types; the menu and config file are built from these
   gui/                  ClickGui (menu), Draw (all drawing and the shared visual style), Toast
   render/               HudLayer (one HUD element that calls the modules), Projection (world to screen)
-  config/               ConfigStore (config/client.json)
+  config/               ConfigStore (config/utilit.json)
   mixin/                the few game hooks (zoom FOV and mouse, auto tool)
 ```
 

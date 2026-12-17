@@ -1,16 +1,19 @@
 {
 	"schemaVersion": 1,
-	"id": "client",
+	"id": "utilit",
 	"version": "${version}",
-	"name": "Client",
+	"name": "UtilIT",
 	"description": "A small utility client: minimap, waypoints, info and armour HUD, zoom, auto tool, auto sprint.",
 	"authors": ["Broodguy"],
-	"license": "All-Rights-Reserved",
+	"license": "LicenseRef-All-Rights-Reserved",
+	"contact": {
+		"homepage": "https://modrinth.com/mod/utilit"
+	},
 	"environment": "client",
 	"entrypoints": {
-		"client": ["dev.client.ClientMod"]
+		"client": ["dev.utilit.UtilIT"]
 	},
-	"mixins": ["client.mixins.json"],
+	"mixins": ["utilit.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.20.0",
 		"minecraft": "~26.4",
