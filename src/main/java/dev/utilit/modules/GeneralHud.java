@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level;
 public final class GeneralHud extends Module {
 	private static final String[] FACING = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
 	private static final String[] AXIS = {"+Z", "-X +Z", "-X", "-X -Z", "-Z", "+X -Z", "+X", "+X +Z"};
-	private static final int GAP = 3, DOT = 9, PILL_H = 11;
+	private static final int GAP = 3, DOT = 12, PILL_H = 11;
 	private final BoolSetting coords = this.chip("Coordinates", true);
 	private final BoolSetting other = this.chip("Nether", true);
 	private final BoolSetting facing = this.chip("Facing", true);
@@ -92,7 +92,7 @@ public final class GeneralHud extends Module {
 		}
 	}
 
-	/** One pill as its own element; a non-zero dot colour puts a marker in front of it. */
+	/** One pill as its own element; a non-zero colour puts a waypoint badge in front of it. */
 	private static void draw(HudContext ctx, HudElement el, String label, String value, int dot) {
 		if (label.isEmpty() && value.isEmpty()) {
 			return;
@@ -102,7 +102,7 @@ public final class GeneralHud extends Module {
 		float[] at = el.place(ctx, w, h);
 		float x = at[0], bottom = at[1] + h;
 		if (dot != 0) {
-			Draw.dot(ctx.g, x + 3, bottom - ctx.font.lineHeight / 2f, 2.2f, dot);
+			Draw.badge(ctx.g, ctx.font, x + 5, at[1] + h / 2f, Draw.initial(label), dot, 1f);
 			x += DOT;
 		}
 		Draw.pillLeft(ctx.g, ctx.font, x, bottom, label, value, 1f);
