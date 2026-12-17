@@ -1,16 +1,14 @@
 # UtilIT
 
-A small Fabric utility client for Minecraft. No combat, ESP or x-ray modules: it is meant to be usable on normal survival servers.
+Minimap, waypoints, HUD, zoom, auto tool and auto sprint for Fabric.
 
-| Module | What it does |
-| --- | --- |
-| Minimap | Rotating terrain map with height shading; optional players, hostile and passive mobs, items, waypoints |
-| Waypoints | `B` adds one where you stand; automatic death point; markers in the world; nether/overworld link |
-| Info | Coordinates (plus nether/overworld equivalent), facing, biome, FPS, ping, nearest waypoint |
-| Armor | Armour and held tool durability; pulses when low |
-| Zoom | Hold `C`; scroll to adjust |
-| Auto Tool | Picks the fastest hotbar tool when you start mining, switches back after, spares nearly broken tools |
-| Auto Sprint | Sprints whenever you walk forward |
+- **Minimap**: terrain map with optional players, mobs, items and waypoints
+- **Waypoints**: `B` to add one, death point saved automatically
+- **Info HUD**: coordinates, facing, biome, FPS, ping
+- **Armor HUD**: armour and tool durability
+- **Zoom**: hold `C`, scroll to adjust
+- **Auto Tool**: picks the best tool when mining
+- **Auto Sprint**: sprints when walking forward
 
 Open the menu with `]`. Keys can be changed in Controls under "UtilIT".
 

@@ -3,7 +3,7 @@
 	"id": "utilit",
 	"version": "${version}",
 	"name": "UtilIT",
-	"description": "A small utility client: minimap, waypoints, info and armour HUD, zoom, auto tool, auto sprint.",
+	"description": "Minimap, waypoints, HUD, zoom, auto tool and auto sprint.",
 	"authors": ["Broodguy"],
 	"license": "LicenseRef-All-Rights-Reserved",
 	"contact": {
