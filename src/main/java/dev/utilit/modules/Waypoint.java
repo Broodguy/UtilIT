@@ -1,10 +1,7 @@
 package dev.utilit.modules;
 
-import dev.utilit.module.Modules;
-import dev.utilit.setting.ListSetting;
-
 /** A saved point. Plain fields so Gson can store it. */
-public final class Waypoint implements ListSetting.Entry {
+public final class Waypoint {
 	public String name = "";
 	public int x;
 	public int y;
@@ -12,7 +9,10 @@ public final class Waypoint implements ListSetting.Entry {
 	public String dimension = "minecraft:overworld";
 	public int color = 0xFF8B6CFF;
 	public boolean death;
+	/** Marker in the world. */
 	public boolean shown = true;
+	/** Marker on the minimap. */
+	public boolean map = true;
 
 	public Waypoint() {}
 
@@ -26,34 +26,7 @@ public final class Waypoint implements ListSetting.Entry {
 		this.death = death;
 	}
 
-	@Override
-	public String label() {
-		return this.name;
-	}
-
-	@Override
-	public String detail() {
+	public String coords() {
 		return this.x + " " + this.y + " " + this.z;
-	}
-
-	@Override
-	public int color() {
-		return this.color;
-	}
-
-	@Override
-	public boolean shown() {
-		return this.shown;
-	}
-
-	@Override
-	public void toggleShown() {
-		this.shown = !this.shown;
-		Modules.WAYPOINTS.save();
-	}
-
-	@Override
-	public void remove() {
-		Modules.WAYPOINTS.remove(this);
 	}
 }

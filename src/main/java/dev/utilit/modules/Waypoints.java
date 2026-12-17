@@ -7,11 +7,12 @@ import dev.utilit.Keys;
 import dev.utilit.config.ConfigStore;
 import dev.utilit.gui.Draw;
 import dev.utilit.gui.Toast;
+import dev.utilit.gui.WaypointScreen;
 import dev.utilit.module.Module;
 import dev.utilit.render.HudContext;
 import dev.utilit.render.Projection;
 import dev.utilit.setting.BoolSetting;
-import dev.utilit.setting.ListSetting;
+import dev.utilit.setting.NumberSetting;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,20 +31,24 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Waypoints per server/world: added with the waypoint key, plus an automatic death point.
- * Drawn as markers in the world, on the minimap and as "nearest" in the info panel.
+ * Waypoints per server/world: added with the waypoint key or in the waypoint screen, plus an
+ * automatic death point. Each one can be shown in the world, on the minimap, both or neither; the
+ * toggle key hides them all at once.
  */
 public final class Waypoints extends Module {
 	private static final Path FILE = ConfigStore.dir().resolve("utilit-waypoints.json");
 	private static final Type TYPE = new TypeToken<Map<String, List<Waypoint>>>() {}.getType();
-	private static final int DEATH_COLOR = 0xFFFF4D5E;
-	private static final int[] PALETTE = {0xFF8B6CFF, 0xFF4DC3FF, 0xFF4DFF88, 0xFFFFD84D, 0xFFFF9F4D, 0xFFFF6BD5};
+	public static final int DEATH_COLOR = 0xFFFF4D5E;
+	public static final int[] PALETTE = {0xFF8B6CFF, 0xFF4DC3FF, 0xFF4DFF88, 0xFFFFD84D, 0xFFFF9F4D, 0xFFFF6BD5,
+		0xFFFF4D5E, 0xFF3DE0D0, 0xFFB8F04D, 0xFFFFFFFF, 0xFFB08A60, 0xFF9AA0B4};
 	private static final float[] P = new float[2];
 
-	private final BoolSetting markers = this.chip("Markers", true);
+	private final BoolSetting visible = this.chip("Visible", true);
+	private final BoolSetting labels = this.chip("Labels", false);
 	private final BoolSetting deathPoint = this.chip("Death point", true);
 	private final BoolSetting clearOnArrival = this.chip("Clear on arrival", true);
 	private final BoolSetting otherDimension = this.chip("Nether link", true);
+	private final NumberSetting range = this.add(new NumberSetting("Range", 10000, 100, 10000, 100, "m"));
 
 	private Map<String, List<Waypoint>> all = new HashMap<>();
 	private String world = "";
@@ -55,14 +60,23 @@ public final class Waypoints extends Module {
 
 	public Waypoints() {
 		super("Waypoints", true);
-		this.chips(new Chip(this.markers, 0), new Chip(this.deathPoint, DEATH_COLOR), new Chip(this.clearOnArrival, 0), new Chip(this.otherDimension, 0xFFFF6B4D));
+		this.chips(new Chip(this.visible, 0), new Chip(this.labels, 0), new Chip(this.deathPoint, DEATH_COLOR),
+			new Chip(this.clearOnArrival, 0), new Chip(this.otherDimension, 0xFFFF6B4D));
 		this.card();
-		this.add(new ListSetting("Points", this::points));
 		this.load();
 	}
 
 	public List<Waypoint> points() {
 		return this.all.computeIfAbsent(this.world, k -> new ArrayList<>());
+	}
+
+	public boolean visible() {
+		return this.visible.on();
+	}
+
+	public void toggleVisible() {
+		this.visible.toggle();
+		ConfigStore.save();
 	}
 
 	public void remove(Waypoint w) {
@@ -81,7 +95,16 @@ public final class Waypoints extends Module {
 			return;
 		}
 		while (Keys.waypoint.consumeClick()) {
-			this.addHere(p);
+			Waypoint w = this.addHere(p);
+			Toast.show(w.name, w.coords(), w.color);
+		}
+		while (Keys.waypointToggle.consumeClick()) {
+			this.toggleVisible();
+		}
+		while (Keys.waypoints.consumeClick()) {
+			if (mc.gui.screen() == null) {
+				mc.gui.setScreen(new WaypointScreen());
+			}
 		}
 		boolean dead = p.isDeadOrDying();
 		if (dead && !this.wasDead && this.deathPoint.on()) {
@@ -101,7 +124,8 @@ public final class Waypoints extends Module {
 		}
 	}
 
-	private void addHere(LocalPlayer p) {
+	/** Adds a waypoint at the player's feet with the next free number as its name. */
+	public Waypoint addHere(LocalPlayer p) {
 		List<Waypoint> pts = this.points();
 		int n = 1;
 		while (true) {
@@ -112,19 +136,22 @@ public final class Waypoints extends Module {
 			n++;
 		}
 		BlockPos b = p.blockPosition();
-		Waypoint w = new Waypoint(String.valueOf(n), b.getX(), b.getY(), b.getZ(), dim(p.level()), PALETTE[(n - 1) % PALETTE.length], false);
+		Waypoint w = new Waypoint(String.valueOf(n), b.getX(), b.getY(), b.getZ(), dim(p.level()), PALETTE[(n - 1) % 6], false);
 		pts.add(w);
 		this.save();
-		Toast.show(w.name, w.detail(), w.color);
+		return w;
 	}
 
-	/** Waypoints to show in the player's dimension, nearest last. */
-	public List<Shown> shown(LocalPlayer p, float partialTick) {
+	/** Waypoints that can be placed in the player's dimension, nearest last. */
+	private List<Shown> placed(LocalPlayer p, float partialTick, boolean map) {
 		List<Shown> out = new ArrayList<>();
+		if (!this.visible.on()) {
+			return out;
+		}
 		String here = dim(p.level());
 		Vec3 me = p.getPosition(partialTick);
 		for (Waypoint w : this.points()) {
-			if (!w.shown) {
+			if (map ? !w.map : !w.shown) {
 				continue;
 			}
 			double scale;
@@ -142,6 +169,20 @@ public final class Waypoints extends Module {
 		return out;
 	}
 
+	/** World markers, nearest last. */
+	public List<Shown> shown(LocalPlayer p, float partialTick) {
+		List<Shown> out = this.placed(p, partialTick, false);
+		if (this.range.floatValue() < this.range.max()) {
+			out.removeIf(s -> s.distance > this.range.floatValue());
+		}
+		return out;
+	}
+
+	/** Minimap markers. */
+	public List<Shown> onMap(LocalPlayer p, float partialTick) {
+		return this.placed(p, partialTick, true);
+	}
+
 	public @Nullable Shown nearest(LocalPlayer p) {
 		List<Shown> s = this.shown(p, 1f);
 		return s.isEmpty() ? null : s.getLast();
@@ -149,9 +190,7 @@ public final class Waypoints extends Module {
 
 	@Override
 	public void hud(HudContext ctx) {
-		if (!this.markers.on()) {
-			return;
-		}
+		float cx = ctx.width / 2f, cy = ctx.height / 2f;
 		for (Shown s : this.shown(ctx.mc.player, ctx.partialTick)) {
 			Vec3 at = s.pos.add(0, 1.2, 0);
 			if (!Projection.project(at.x, at.y, at.z, P)) {
@@ -163,8 +202,28 @@ public final class Waypoints extends Module {
 			}
 			int col = Draw.alpha(s.point.color, a);
 			Draw.diamond(ctx.g, P[0], P[1], 5f, col);
-			Draw.pill(ctx.g, ctx.font, P[0], P[1] - 8, s.point.name, Math.round(s.distance) + "m", a);
+			float off = (float) Math.hypot(P[0] - cx, P[1] - cy);
+			float label = this.labels.on() || s.distance < 12 ? 1f : Math.clamp((48f - off) / 16f, 0f, 1f);
+			if (label > 0.02f) {
+				Draw.pill(ctx.g, ctx.font, P[0], P[1] - 8, s.point.name, Math.round(s.distance) + "m", a * label);
+			}
 		}
+	}
+
+	public static String dimName(String id) {
+		return switch (id) {
+			case "minecraft:overworld" -> "Overworld";
+			case "minecraft:the_nether" -> "Nether";
+			case "minecraft:the_end" -> "End";
+			default -> {
+				String path = id.substring(id.indexOf(':') + 1).replace('_', ' ');
+				yield path.isEmpty() ? id : Character.toUpperCase(path.charAt(0)) + path.substring(1);
+			}
+		};
+	}
+
+	public static String currentDim(LocalPlayer p) {
+		return dim(p.level());
 	}
 
 	private static boolean isLinked(String a, String b) {

@@ -2,8 +2,8 @@
 
 Minimap, waypoints, HUD, zoom, auto tool and auto sprint for Fabric.
 
-- **Minimap**: terrain map with optional players, mobs, items and waypoints
-- **Waypoints**: `B` to add one, death point saved automatically
+- **Minimap**: round or square terrain map with cave view, players, mobs, items and waypoints
+- **Waypoints**: `B` to add one, `U` to manage them, `H` to show or hide them; death point saved automatically
 - **Info HUD**: coordinates, facing, biome, FPS, ping
 - **Armor HUD**: armour and tool durability
 - **Zoom**: hold `C`, scroll to adjust
@@ -33,7 +33,8 @@ src/main/java/dev/utilit/
   module/               Module base class and the Modules registry (menu and draw order)
   modules/              one class per module
   setting/              setting types; the menu and config file are built from these
-  gui/                  ClickGui (menu), Draw (all drawing and the shared visual style), Toast
+  gui/                  ClickGui (menu), WaypointScreen, Draw (all drawing and the shared visual style), Icons, Toast
+  map/                  minimap engine: chunk tiles, block colours, software raster, map texture
   render/               HudLayer (one HUD element that calls the modules), Projection (world to screen)
   config/               ConfigStore (config/utilit.json)
   mixin/                the few game hooks (zoom FOV and mouse, auto tool)
