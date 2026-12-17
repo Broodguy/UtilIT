@@ -4,8 +4,10 @@ import dev.utilit.gui.Draw;
 import dev.utilit.module.Module;
 import dev.utilit.module.Modules;
 import dev.utilit.render.HudContext;
-import dev.utilit.render.HudLayer;
+import dev.utilit.render.HudElement;
 import dev.utilit.setting.BoolSetting;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -15,6 +17,8 @@ import net.minecraft.world.level.Level;
 /** Position, facing, biome, performance and nearest waypoint, as a column of pills. */
 public final class InfoHud extends Module {
 	private static final String[] FACING = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+	private static final int GAP = 3, DOT = 9;
+	private final HudElement element = this.element(HudElement.LEFT_COLUMN, () -> new float[] {64, 3 * 13 - 3});
 	private final BoolSetting coords = this.chip("Coordinates", true);
 	private final BoolSetting other = this.chip("Nether", true);
 	private final BoolSetting facing = this.chip("Facing", true);
@@ -32,10 +36,8 @@ public final class InfoHud extends Module {
 	@Override
 	public void hud(HudContext ctx) {
 		LocalPlayer p = ctx.mc.player;
-		float x = HudLayer.MARGIN;
-		float y = ctx.leftColumnY + ctx.font.lineHeight + 2;
-		float step = ctx.font.lineHeight + 5;
 		BlockPos pos = p.blockPosition();
+		List<Row> rows = new ArrayList<>();
 
 		if (this.coords.on()) {
 			String main = pos.getX() + " " + pos.getY() + " " + pos.getZ();
@@ -47,14 +49,12 @@ public final class InfoHud extends Module {
 					alt = (pos.getX() * 8) + " " + (pos.getZ() * 8);
 				}
 			}
-			Draw.pillLeft(ctx.g, ctx.font, x, y, main, alt, 1f);
-			y += step;
+			rows.add(new Row(main, alt, 0));
 		}
 		if (this.facing.on() || this.biome.on()) {
 			String dir = this.facing.on() ? FACING[Math.floorMod(Math.round(Mth.wrapDegrees(p.getYRot()) / 45f), 8)] : "";
 			String b = this.biome.on() ? biomeName(p) : "";
-			Draw.pillLeft(ctx.g, ctx.font, x, y, dir, b, 1f);
-			y += step;
+			rows.add(new Row(dir, b, 0));
 		}
 		if (this.fps.on() || this.ping.on()) {
 			String f = this.fps.on() ? ctx.mc.getFps() + " fps" : "";
@@ -66,19 +66,45 @@ public final class InfoHud extends Module {
 				}
 			}
 			if (!f.isEmpty() || !l.isEmpty()) {
-				Draw.pillLeft(ctx.g, ctx.font, x, y, f, l, 1f);
-				y += step;
+				rows.add(new Row(f, l, 0));
 			}
 		}
 		if (this.waypoint.on() && Modules.WAYPOINTS.enabled()) {
 			Waypoints.Shown near = Modules.WAYPOINTS.nearest(p);
 			if (near != null) {
-				float w = Draw.pillLeft(ctx.g, ctx.font, x + 9, y, near.point().name, Math.round(near.distance()) + "m", 1f);
-				Draw.dot(ctx.g, x + 3, y - ctx.font.lineHeight / 2f, 2.2f, near.point().color);
-				y += step;
+				rows.add(new Row(near.point().name, Math.round(near.distance()) + "m", near.point().color));
 			}
 		}
-		ctx.leftColumnY = y - ctx.font.lineHeight + 4;
+		if (rows.isEmpty()) {
+			return;
+		}
+
+		float pillH = ctx.font.lineHeight + 2;
+		float w = 0;
+		for (Row r : rows) {
+			w = Math.max(w, r.width(ctx));
+		}
+		float h = (rows.size() - 1) * (pillH + GAP) + pillH;
+		float[] at = this.element.place(ctx, w, h);
+		boolean right = this.element.alignRight();
+		float y = at[1];
+		for (Row r : rows) {
+			float x = right ? at[0] + w - r.width(ctx) : at[0];
+			float bottom = y + pillH;
+			if (r.dot != 0) {
+				Draw.dot(ctx.g, x + 3, bottom - ctx.font.lineHeight / 2f, 2.2f, r.dot);
+				x += DOT;
+			}
+			Draw.pillLeft(ctx.g, ctx.font, x, bottom, r.label, r.value, 1f);
+			y += pillH + GAP;
+		}
+	}
+
+	/** One pill; a non-zero dot colour puts a marker in front of it. */
+	private record Row(String label, String value, int dot) {
+		float width(HudContext ctx) {
+			return Draw.pillWidth(ctx.font, this.label, this.value) + (this.dot != 0 ? DOT : 0);
+		}
 	}
 
 	private static String biomeName(LocalPlayer p) {

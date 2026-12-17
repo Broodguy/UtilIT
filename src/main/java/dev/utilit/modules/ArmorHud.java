@@ -1,11 +1,11 @@
 package dev.utilit.modules;
 
 import dev.utilit.gui.Draw;
+import dev.utilit.gui.HudEditor;
 import dev.utilit.module.Module;
 import dev.utilit.render.HudContext;
-import dev.utilit.render.HudLayer;
+import dev.utilit.render.HudElement;
 import dev.utilit.setting.BoolSetting;
-import dev.utilit.setting.ChoiceSetting;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.player.LocalPlayer;
@@ -21,14 +21,17 @@ public final class ArmorHud extends Module {
 	private final BoolSetting mainHand = this.chip("Main hand", true);
 	private final BoolSetting offHand = this.chip("Off hand", true);
 	private final BoolSetting warn = this.chip("Warn when low", true);
-	private final ChoiceSetting position;
+	/** Right of the hotbar, past the off-hand slot when that is on the right. */
+	private final HudElement element = this.element((ctx, w, h) -> {
+		LocalPlayer p = ctx.mc.player;
+		boolean offhandRight = p.getMainArm() == HumanoidArm.LEFT && !p.getOffhandItem().isEmpty();
+		return new float[] {ctx.width / 2f + 91 + 7 + (offhandRight ? 29 : 0), ctx.height - 22};
+	}, () -> new float[] {4 * 19, 21});
 	private float time;
 
 	public ArmorHud() {
 		super("Armor", true);
 		this.chips(new Chip(this.armor, 0), new Chip(this.mainHand, 0), new Chip(this.offHand, 0), new Chip(this.warn, 0xFFFF4D5E));
-		this.card();
-		this.position = this.add(new ChoiceSetting("Position", "Hotbar", "Hotbar", "Left"));
 	}
 
 	@Override
@@ -51,18 +54,18 @@ public final class ArmorHud extends Module {
 			items.add(p.getOffhandItem());
 		}
 		if (items.isEmpty()) {
+			if (!HudEditor.open()) {
+				return;
+			}
+			// nothing worn: empty frames so the element can still be placed
+			float[] at = this.element.place(ctx, 4 * 19, 21);
+			for (int i = 0; i < 4; i++) {
+				Draw.outline(ctx.g, at[0] + i * 19 + 1, at[1] + 1, at[0] + i * 19 + 18, at[1] + 18, 1f, 0x50FFFFFF);
+			}
 			return;
 		}
-		float x, y;
-		if (this.position.is("Left")) {
-			x = HudLayer.MARGIN;
-			y = ctx.leftColumnY;
-			ctx.leftColumnY += 24;
-		} else {
-			boolean offhandRight = p.getMainArm() == HumanoidArm.LEFT && !p.getOffhandItem().isEmpty();
-			x = ctx.width / 2f + 91 + 8 + (offhandRight ? 29 : 0);
-			y = ctx.height - 21;
-		}
+		float[] at = this.element.place(ctx, items.size() * 19, 21);
+		float x = at[0] + 1, y = at[1] + 1;
 		for (ItemStack st : items) {
 			this.slot(ctx, st, x, y);
 			x += 19;

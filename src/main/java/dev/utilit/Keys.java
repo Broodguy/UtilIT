@@ -12,6 +12,7 @@ public final class Keys {
 	public static KeyMapping waypoint;
 	public static KeyMapping waypoints;
 	public static KeyMapping waypointToggle;
+	public static KeyMapping hud;
 
 	private Keys() {}
 
@@ -22,5 +23,6 @@ public final class Keys {
 		waypoint = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.utilit.waypoint", InputConstants.KEY_B, cat));
 		waypoints = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.utilit.waypoints", InputConstants.KEY_U, cat));
 		waypointToggle = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.utilit.waypoint_toggle", InputConstants.KEY_H, cat));
+		hud = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.utilit.hud", InputConstants.UNKNOWN.getValue(), cat));
 	}
 }

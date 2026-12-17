@@ -1,7 +1,9 @@
 package dev.utilit.module;
 
 import dev.utilit.render.HudContext;
+import dev.utilit.render.HudElement;
 import dev.utilit.setting.BoolSetting;
+import dev.utilit.setting.PositionSetting;
 import dev.utilit.setting.Setting;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,6 +22,7 @@ public abstract class Module {
 	private final List<Setting<?>> settings = new ArrayList<>();
 	/** Menu layout: cards of rows; a row is a Setting or a Chips line. */
 	private final List<List<Object>> cards = new ArrayList<>(List.of(new ArrayList<>()));
+	private final List<HudElement> elements = new ArrayList<>();
 
 	/** A row of small on/off chips, for related switches that would otherwise take a row each. */
 	public record Chips(List<Chip> chips) {}
@@ -55,6 +58,19 @@ public abstract class Module {
 		BoolSetting s = new BoolSetting(name, defaultValue);
 		this.settings.add(s);
 		return s;
+	}
+
+	/** Registers a block of the HUD that can be moved in the HUD editor; its place is saved as a setting. */
+	protected final HudElement element(HudElement.Auto auto, HudElement.Size hint) {
+		PositionSetting pos = new PositionSetting(this.elements.isEmpty() ? "Place" : "Place " + (this.elements.size() + 1));
+		this.settings.add(pos);
+		HudElement e = new HudElement(this, pos, auto, hint);
+		this.elements.add(e);
+		return e;
+	}
+
+	public final List<HudElement> elements() {
+		return Collections.unmodifiableList(this.elements);
 	}
 
 	protected final void chips(Chip... chips) {

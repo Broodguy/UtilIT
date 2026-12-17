@@ -4,5 +4,6 @@
 	"key.utilit.zoom": "Zoom",
 	"key.utilit.waypoint": "Add waypoint",
 	"key.utilit.waypoints": "Waypoints",
-	"key.utilit.waypoint_toggle": "Show/hide waypoints"
+	"key.utilit.waypoint_toggle": "Show/hide waypoints",
+	"key.utilit.hud": "Edit HUD"
 }

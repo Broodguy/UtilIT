@@ -8,7 +8,7 @@ import dev.utilit.map.MapView;
 import dev.utilit.module.Module;
 import dev.utilit.module.Modules;
 import dev.utilit.render.HudContext;
-import dev.utilit.render.HudLayer;
+import dev.utilit.render.HudElement;
 import dev.utilit.setting.BoolSetting;
 import dev.utilit.setting.NumberSetting;
 import java.util.ArrayList;
@@ -38,6 +38,7 @@ public final class Minimap extends Module {
 
 	private final NumberSetting size = this.add(new NumberSetting("Size", 112, 64, 200, 4));
 	private final NumberSetting range = this.add(new NumberSetting("Range", 48, 16, 128, 8));
+	private final HudElement element = this.element(HudElement.LEFT_COLUMN, () -> new float[] {this.size.floatValue(), this.size.floatValue()});
 	private final BoolSetting rotate;
 	private final BoolSetting shading;
 	private final BoolSetting square;
@@ -85,9 +86,9 @@ public final class Minimap extends Module {
 		LocalPlayer p = ctx.mc.player;
 		int gs = Math.max(1, ctx.mc.getWindow().getGuiScale());
 		float d = this.size.floatValue();
-		float x0 = HudLayer.MARGIN;
-		float y0 = Math.round(ctx.leftColumnY * gs) / (float) gs;
-		ctx.leftColumnY = y0 + d + 5;
+		float[] at = this.element.place(ctx, d, d);
+		float x0 = Math.round(at[0] * gs) / (float) gs;
+		float y0 = Math.round(at[1] * gs) / (float) gs;
 
 		int px = Math.round(d * gs);
 		float s = px / d;

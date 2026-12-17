@@ -2,6 +2,7 @@ package dev.utilit;
 
 import dev.utilit.config.ConfigStore;
 import dev.utilit.gui.ClickGui;
+import dev.utilit.gui.HudEditor;
 import dev.utilit.module.Module;
 import dev.utilit.module.Modules;
 import dev.utilit.render.HudLayer;
@@ -26,6 +27,11 @@ public final class UtilIT implements ClientModInitializer {
 		while (Keys.menu.consumeClick()) {
 			if (mc.gui.screen() == null) {
 				mc.gui.setScreen(new ClickGui());
+			}
+		}
+		while (Keys.hud.consumeClick()) {
+			if (mc.gui.screen() == null) {
+				mc.gui.setScreen(new HudEditor(null));
 			}
 		}
 		for (Module m : Modules.ALL) {
