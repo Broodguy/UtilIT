@@ -1,11 +1,12 @@
 # UtilIT
 
-Minimap, waypoints, HUD, zoom, auto tool and auto sprint for Fabric.
+Minimap, waypoints, HUD, pickups, zoom, auto tool and auto sprint for Fabric.
 
 - **Minimap**: round or square terrain map with cave view, players, mobs, items and waypoints
 - **Waypoints**: `B` to add one, `U` to manage them, `H` to show or hide them; death point saved automatically
-- **Info HUD**: coordinates, facing, biome, FPS, ping
+- **General**: coordinates, facing, biome, FPS, ping, each placed on its own
 - **Armor HUD**: armour and tool durability
+- **Pickups**: shows items you pick up
 - **Zoom**: hold `C`, scroll to adjust
 - **Auto Tool**: picks the best tool when mining
 - **Auto Sprint**: sprints when walking forward
@@ -38,7 +39,7 @@ src/main/java/dev/utilit/
   map/                  minimap engine: chunk tiles, block colours, software raster, map texture
   render/               HudLayer (one HUD element that calls the modules), HudElement (movable HUD block), Projection (world to screen)
   config/               ConfigStore (config/utilit.json)
-  mixin/                the few game hooks (zoom FOV and mouse, auto tool)
+  mixin/                the few game hooks (zoom FOV and mouse, auto tool, item pickups)
 ```
 
 Adding a module: subclass `Module`, declare settings with `add(...)`, `chip(...)` + `chips(...)` and `card()`, override `tick` and/or `hud`, and list it in `Modules`. A module that draws a block on the HUD registers it with `element(...)` and draws where `place(ctx, w, h)` says, so it can be moved in the HUD editor.

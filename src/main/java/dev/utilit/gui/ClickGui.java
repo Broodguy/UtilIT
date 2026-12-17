@@ -147,7 +147,7 @@ public final class ClickGui extends Screen {
 		Draw.layoutIcon(g, x + this.side / 2f, by + 11, this.a(Draw.lerp(DIM, accent, this.hudHover)));
 
 		// settings, in cards
-		this.panel.draw(g, this.modules.get(selected), this.contentX(), y + 8, this.contentW(), h - 16, mx, my, dt);
+		this.panel.draw(g, this.modules.get(selected).cards(), this.contentX(), y + 8, this.contentW(), h - 16, mx, my, dt);
 		pose.popMatrix();
 	}
 

@@ -42,10 +42,13 @@ public final class HudLayer {
 		for (Module m : Modules.ALL) {
 			if (m.enabled()) {
 				m.hud(ctx);
-			} else if (editing) {
-				// switched-off modules are not run; their elements only hold their place for the editor
+			}
+			if (editing) {
+				// switched-off or empty elements are not drawn; they only hold a place so the editor can move them
 				for (HudElement e : m.elements()) {
-					e.placeGhost(ctx);
+					if (!e.drawn()) {
+						e.placeGhost(ctx);
+					}
 				}
 			}
 		}

@@ -346,10 +346,10 @@ public final class SettingsPanel {
 		return out;
 	}
 
-	/** The cards of a module with the rows visible now (list settings expand into one row per entry). */
-	private List<List<Row>> cards(Module m) {
+	/** The cards with the rows visible now (list settings expand into one row per entry). */
+	private List<List<Row>> cards(List<List<Object>> source) {
 		List<List<Row>> out = new ArrayList<>();
-		for (List<Object> card : m.cards()) {
+		for (List<Object> card : source) {
 			List<Row> rs = new ArrayList<>();
 			for (Object o : card) {
 				if (o instanceof Setting<?> s && !s.visible()) {
@@ -370,10 +370,10 @@ public final class SettingsPanel {
 		return out;
 	}
 
-	/** Height of all cards of the module at this width (0 when it has no visible settings). */
-	public int contentHeight(Module m, int w) {
+	/** Height of all cards at this width (0 when none has a visible row). */
+	public int contentHeight(List<List<Object>> source, int w) {
 		int total = 0;
-		for (List<Row> rs : this.cards(m)) {
+		for (List<Row> rs : this.cards(source)) {
 			total += CARD_PAD * 2 + CARD_GAP;
 			for (Row r : rs) {
 				total += r.height(this, w);
@@ -401,14 +401,14 @@ public final class SettingsPanel {
 
 	// ---- panel ----
 
-	/** Draws the module's cards clipped to the given box, scrolled. */
-	public void draw(GuiGraphicsExtractor g, Module m, int x, int y, int w, int h, int mx, int my, float dt) {
+	/** Draws the cards (a module's, or a HUD element's) clipped to the given box, scrolled. */
+	public void draw(GuiGraphicsExtractor g, List<List<Object>> source, int x, int y, int w, int h, int mx, int my, float dt) {
 		this.clipX = x;
 		this.clipY = y;
 		this.clipW = w;
 		this.clipH = h;
-		List<List<Row>> cards = this.cards(m);
-		this.scroll = Math.clamp(this.scroll, 0, Math.max(0, this.contentHeight(m, w) - h));
+		List<List<Row>> cards = this.cards(source);
+		this.scroll = Math.clamp(this.scroll, 0, Math.max(0, this.contentHeight(source, w) - h));
 		this.scrollAnim = Draw.approach(this.scrollAnim, this.scroll, 20, dt);
 		this.placed.clear();
 		g.enableScissor(x, y, x + w, y + h);

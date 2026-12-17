@@ -7,6 +7,7 @@ import dev.utilit.module.Module;
 import dev.utilit.module.Modules;
 import dev.utilit.render.HudElement;
 import dev.utilit.render.HudLayer;
+import dev.utilit.setting.BoolSetting;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -100,7 +101,7 @@ public final class HudEditor extends Screen {
 
 		for (HudElement e : elements()) {
 			float x0 = e.x() - 2, y0 = e.y() - 2, x1 = e.x() + e.w() + 2, y1 = e.y() + e.h() + 2;
-			boolean off = !e.owner().enabled() || !e.drawn();
+			boolean off = e.ghost() || !e.drawn();
 			if (off) {
 				Draw.roundRect(g, x0, y0, x1, y1, 2, Draw.alpha(0xA0000000, open));
 			}
@@ -135,8 +136,7 @@ public final class HudEditor extends Screen {
 	// ---- settings panel beside the selected element ----
 
 	private void layoutPanel(HudElement e) {
-		Module m = e.owner();
-		int content = this.panel.contentHeight(m, PANEL_W - PAD * 2);
+		int content = this.panel.contentHeight(e.cards(), PANEL_W - PAD * 2);
 		this.panelH = Math.min(HEAD + (content > 0 ? content + PAD : 0) + PAD, this.height - 16);
 		float right = e.x() + e.w() + 10, left = e.x() - 10 - PANEL_W;
 		boolean onRight = e.x() + e.w() / 2f < this.width / 2f;
@@ -154,7 +154,6 @@ public final class HudEditor extends Screen {
 
 	private void drawPanel(GuiGraphicsExtractor g, HudElement e, int mx, int my, float dt) {
 		this.layoutPanel(e);
-		Module m = e.owner();
 		float t = this.panelAnim;
 		this.panel.alpha = t;
 		int accent = Modules.THEME.accent();
@@ -166,21 +165,44 @@ public final class HudEditor extends Screen {
 
 		// header: name, reset when moved, switch
 		Draw.roundRect(g, x + PAD, y + 8, x + PAD + 2, y + 16, 1, this.panel.a(accent));
-		this.panel.text(g, m.name(), x + PAD + 7, y + 8, SettingsPanel.TEXT);
+		this.panel.text(g, e.name(), x + PAD + 7, y + 8, SettingsPanel.TEXT);
 		int sx = x + w - PAD - 26;
-		if (m.toggleable()) {
-			this.switchAnim = Draw.approach(this.switchAnim, m.enabled() ? 1 : 0, 16, dt);
+		boolean switchable = switchable(e);
+		if (switchable) {
+			this.switchAnim = Draw.approach(this.switchAnim, isOn(e) ? 1 : 0, 16, dt);
 			this.panel.switchAt(g, sx + 2, y + 7, this.switchAnim);
 		}
 		if (e.custom()) {
-			float rx = m.toggleable() ? sx - 12 : x + w - PAD - 10;
+			float rx = switchable ? sx - 12 : x + w - PAD - 10;
 			boolean over = Math.abs(mx - rx) < 8 && Math.abs(my - (y + 12)) < 8;
 			this.resetHover = Draw.approach(this.resetHover, over ? 1 : 0, 20, dt);
 			Draw.resetIcon(g, rx, y + 12, 4f, this.panel.a(Draw.lerp(SettingsPanel.DIM, 0xFFFFFFFF, this.resetHover)));
 		}
 
 		if (h > HEAD + PAD) {
-			this.panel.draw(g, m, x + PAD, y + HEAD, w - PAD * 2, h - HEAD - PAD, mx, my, dt);
+			this.panel.draw(g, e.cards(), x + PAD, y + HEAD, w - PAD * 2, h - HEAD - PAD, mx, my, dt);
+		}
+	}
+
+	/** The header switch: the element's own when it has one, else its module's. */
+	private static boolean switchable(HudElement e) {
+		return e.toggle() != null || e.owner().toggleable();
+	}
+
+	private static boolean isOn(HudElement e) {
+		return e.toggle() != null ? e.toggle().on() && e.owner().enabled() : e.owner().enabled();
+	}
+
+	private static void toggle(HudElement e) {
+		BoolSetting t = e.toggle();
+		if (t == null) {
+			e.owner().toggle();
+		} else if (!e.owner().enabled()) {
+			// switching a piece on also switches on its module
+			t.set(true);
+			e.owner().setEnabled(true);
+		} else {
+			t.toggle();
 		}
 	}
 
@@ -190,14 +212,14 @@ public final class HudEditor extends Screen {
 			return false;
 		}
 		HudElement e = this.selected;
-		Module m = e.owner();
 		int sx = this.panelX + PANEL_W - PAD - 26;
+		boolean switchable = switchable(e);
 		if (my < this.panelY + HEAD) {
-			if (m.toggleable() && mx >= sx) {
-				m.toggle();
+			if (switchable && mx >= sx) {
+				toggle(e);
 				ConfigStore.save();
 			} else if (e.custom()) {
-				float rx = m.toggleable() ? sx - 12 : this.panelX + PANEL_W - PAD - 10;
+				float rx = switchable ? sx - 12 : this.panelX + PANEL_W - PAD - 10;
 				if (Math.abs(mx - rx) < 8) {
 					e.reset();
 					ConfigStore.save();
@@ -230,7 +252,7 @@ public final class HudEditor extends Screen {
 		if (this.selected != hit) {
 			this.selected = hit;
 			this.panel.resetScroll();
-			this.switchAnim = hit.owner().enabled() ? 1 : 0;
+			this.switchAnim = isOn(hit) ? 1 : 0;
 		}
 		this.dragging = hit;
 		this.moved = false;

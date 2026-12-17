@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Base class for everything in the menu. A module owns its settings; the menu and the config file
@@ -62,9 +63,17 @@ public abstract class Module {
 
 	/** Registers a block of the HUD that can be moved in the HUD editor; its place is saved as a setting. */
 	protected final HudElement element(HudElement.Auto auto, HudElement.Size hint) {
-		PositionSetting pos = new PositionSetting(this.elements.isEmpty() ? "Place" : "Place " + (this.elements.size() + 1));
+		return this.element("", null, auto, hint);
+	}
+
+	/**
+	 * A movable block with its own name and on/off switch (one of the module's settings), for modules
+	 * made of several independent pieces.
+	 */
+	protected final HudElement element(String name, @Nullable BoolSetting toggle, HudElement.Auto auto, HudElement.Size hint) {
+		PositionSetting pos = new PositionSetting(name.isEmpty() ? "Place" : "Place " + name);
 		this.settings.add(pos);
-		HudElement e = new HudElement(this, pos, auto, hint);
+		HudElement e = new HudElement(this, name, toggle, pos, auto, hint);
 		this.elements.add(e);
 		return e;
 	}

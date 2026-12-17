@@ -1,8 +1,12 @@
 package dev.utilit.render;
 
 import dev.utilit.module.Module;
+import dev.utilit.setting.BoolSetting;
 import dev.utilit.setting.PositionSetting;
 import dev.utilit.setting.PositionSetting.Pos;
+import java.util.ArrayList;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One movable block of the HUD. Its module calls {@link #place} each frame with the block's size and
@@ -24,24 +28,66 @@ public final class HudElement {
 	public static final int GAP = 5;
 
 	/** Stacked in the top-left column (minimap, then info, ...). */
-	public static final Auto LEFT_COLUMN = (ctx, w, h) -> {
-		float y = ctx.leftColumnY;
-		ctx.leftColumnY = y + h + GAP;
-		return new float[] {HudLayer.MARGIN, y};
-	};
+	public static final Auto LEFT_COLUMN = leftColumn(GAP);
+
+	/** Stacked in the top-left column with this gap below. */
+	public static Auto leftColumn(int gap) {
+		return (ctx, w, h) -> {
+			float y = ctx.leftColumnY;
+			ctx.leftColumnY = y + h + gap;
+			return new float[] {HudLayer.MARGIN, y};
+		};
+	}
 
 	private final Module owner;
+	private final String name;
+	private final @Nullable BoolSetting toggle;
 	private final PositionSetting pos;
 	private final Auto auto;
 	private final Size hint;
+	/** Settings shown for this element in the HUD editor (an unnamed element shows all of its module's). */
+	private final List<List<Object>> cards = new ArrayList<>();
 	private float x, y, w, h;
 	private long frame = -1;
+	private boolean ghost;
 
-	public HudElement(Module owner, PositionSetting pos, Auto auto, Size hint) {
+	public HudElement(Module owner, String name, @Nullable BoolSetting toggle, PositionSetting pos, Auto auto, Size hint) {
 		this.owner = owner;
+		this.name = name;
+		this.toggle = toggle;
 		this.pos = pos;
 		this.auto = auto;
 		this.hint = hint;
+	}
+
+	/** Adds a card of rows (settings or chips) shown for this element in the HUD editor. */
+	public HudElement card(Object... rows) {
+		this.cards.add(new ArrayList<>(List.of(rows)));
+		return this;
+	}
+
+	public List<List<Object>> cards() {
+		return this.name.isEmpty() ? this.owner.cards() : this.cards;
+	}
+
+	/** Name shown in the HUD editor (the module's name when the element has none). */
+	public String name() {
+		return this.name.isEmpty() ? this.owner.name() : this.name;
+	}
+
+	/** The element's own on/off switch, or null when it follows its module's. */
+	public @Nullable BoolSetting toggle() {
+		return this.toggle;
+	}
+
+	/** True when the element should be drawn: its module is on and its own switch (if any) too. */
+	public boolean on() {
+		return this.owner.enabled() && (this.toggle == null || this.toggle.on());
+	}
+
+	/** True when the element held its place last frame without being drawn (switched off or empty). */
+	public boolean ghost() {
+		return this.ghost;
 	}
 
 	/**
@@ -51,6 +97,7 @@ public final class HudElement {
 	public void placeGhost(HudContext ctx) {
 		float[] size = this.known() ? new float[] {this.w, this.h} : this.hint.get();
 		this.place(ctx, size[0], size[1]);
+		this.ghost = true;
 	}
 
 	/** Records the element's size this frame and returns where to draw its top-left corner. */
@@ -67,6 +114,7 @@ public final class HudElement {
 			this.y = Math.clamp(p.ay() * (ctx.height - h) + p.dy(), 0, Math.max(0, ctx.height - h));
 		}
 		this.frame = HudLayer.frame();
+		this.ghost = false;
 		return new float[] {this.x, this.y};
 	}
 
