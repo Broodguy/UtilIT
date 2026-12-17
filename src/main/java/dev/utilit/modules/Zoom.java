@@ -40,6 +40,11 @@ public final class Zoom extends Module {
 		return this.current;
 	}
 
+	/** True while the view is zoomed in at all (hand is hidden then). */
+	public boolean zoomed() {
+		return this.current > 1.01f;
+	}
+
 	/** Mouse sensitivity multiplier (vanilla cubes the slider, so the slider value is scaled by the cube root). */
 	public double sensitivityScale() {
 		return this.sensitivity.on() && this.current > 1.01f ? 1.0 / Math.cbrt(this.current) : 1.0;
