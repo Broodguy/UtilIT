@@ -5,10 +5,28 @@ plugins {
 base { archivesName = 'utilit' }
 version = "${project.mod_version}+${project.minecraft_version}"
 
+repositories {
+	exclusiveContent {
+		forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+		filter { includeGroup 'maven.modrinth' }
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Dev only, never shipped: every build goes into the running game
+	localRuntime "maven.modrinth:irenehotwire:${project.hotwire_version}"
+}
+
+// JetBrains Runtime lets Hotwire swap in any change, new methods and fields included
+tasks.named('runClient', JavaExec) {
+	javaLauncher = javaToolchains.launcherFor {
+		languageVersion = JavaLanguageVersion.of(25)
+		vendor = JvmVendorSpec.JETBRAINS
+	}
+	jvmArgs '-XX:+AllowEnhancedClassRedefinition'
 }
 
 processResources {
